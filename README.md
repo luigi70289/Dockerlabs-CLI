@@ -7,6 +7,8 @@
 > estar bajo la CC BY-NC-SA 4.0. Si descargaste el script antes de este cambio, lo que
 > ya tienes sigue con la licencia con la que lo recibiste.
 
+Copyright (c) 2026 Luis Alcaraz Baeza.
+
 Puedes usar, copiar y modificar el script para fines **no comerciales**: uso personal, estudio,
 investigación, hobby, educación y organizaciones sin ánimo de lucro. Si lo compartes, incluye el
 texto de la licencia y el aviso de copyright (están en el archivo [`LICENSE`](LICENSE)). El uso
