@@ -1,6 +1,7 @@
 #!/bin/bash
 # Copyright (c) 2026 Luis
-# Licencia: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+# Licencia: PolyForm Noncommercial 1.0.0 (https://polyformproject.org/licenses/noncommercial/1.0.0/)
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # dockerlabs.sh - Lista y descarga máquinas de DockerLabs (https://dockerlabs.es) y sus writeups.
 # Proyecto no oficial, sin relación con DockerLabs.
 #

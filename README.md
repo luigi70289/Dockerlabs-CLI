@@ -2,9 +2,15 @@
 
 ## Licencia
 
-Este script está bajo la licencia [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es):
-puedes usarlo, copiarlo y modificarlo citando al autor, sin fines comerciales y compartiendo
-tus cambios con la misma licencia. La licencia cubre solo el código de este repositorio, no las
+> 📢 **Cambio de licencia:** desde noviembre de 2026 este proyecto usa la
+> [PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0/) y deja de
+> estar bajo la CC BY-NC-SA 4.0. Si descargaste el script antes de este cambio, lo que
+> ya tienes sigue con la licencia con la que lo recibiste.
+
+Puedes usar, copiar y modificar el script para fines **no comerciales**: uso personal, estudio,
+investigación, hobby, educación y organizaciones sin ánimo de lucro. Si lo compartes, incluye el
+texto de la licencia y el aviso de copyright (están en el archivo [`LICENSE`](LICENSE)). El uso
+comercial no está permitido. La licencia cubre solo el código de este repositorio, no las
 máquinas ni los writeups, que son de sus autores.
 
 Script en Bash para descargar máquinas de [DockerLabs](https://dockerlabs.es) desde la terminal,
