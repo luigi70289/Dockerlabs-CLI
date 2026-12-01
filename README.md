@@ -15,6 +15,11 @@ texto de la licencia y el aviso de copyright (están en el archivo [`LICENSE`](L
 comercial no está permitido. La licencia cubre solo el código de este repositorio, no las
 máquinas ni los writeups, que son de sus autores.
 
+## Novedades
+
+> 🆕 **1 de diciembre de 2026:** nueva opción `-L`. Después de descargar una máquina, la levanta
+> sola con `docker load`: `./dockerlabs.sh -n trust -L`. Mira [cómo funciona](#levantarla-automáticamente-con--l).
+
 Script en Bash para descargar máquinas de [DockerLabs](https://dockerlabs.es) desde la terminal,
 junto con un writeup de cada una para cuando te atasques.
 
