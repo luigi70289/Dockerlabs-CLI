@@ -45,6 +45,7 @@ chmod +x dockerlabs.sh
 | `./dockerlabs.sh -x <dificultad>` | Lista las máquinas de esa dificultad y te deja elegir una para descargar (`r` = una al azar) |
 | `./dockerlabs.sh -xr <dificultad>` | Descarga una máquina al azar de esa dificultad y un writeup al azar de ella |
 | `./dockerlabs.sh -n <nombre>` | Descarga solo la máquina |
+| `./dockerlabs.sh -n <nombre> -L` | Descarga la máquina y la levanta con `docker load` (también va con `-w`, `-wr`, `-x` y `-xr`) |
 | `./dockerlabs.sh -w <nombre>` | Descarga la máquina y te deja elegir uno de sus writeups |
 | `./dockerlabs.sh -wr <nombre>` | Descarga la máquina y un writeup al azar |
 | `./dockerlabs.sh -w <nombre> -e <número o autor>` | Descarga la máquina y el writeup que indiques, sin preguntar |
@@ -100,6 +101,18 @@ sudo bash auto_deploy.sh trust.tar
 
 Cuando termina, te dice la IP de la máquina (normalmente `172.17.0.2`). Para pararla y borrarla,
 pulsa `Ctrl+C` en esa terminal.
+
+### Levantarla automáticamente con `-L`
+
+Si añades `-L`, el script hace esos pasos por ti: descomprime el `.zip`, carga la imagen con
+`docker load`, arranca el contenedor y te dice la IP. Se queda esperando, y con `Ctrl+C` para y
+borra la máquina.
+
+```bash
+./dockerlabs.sh -n trust -L
+```
+
+Necesita `docker` y `unzip`. Si tu usuario no puede usar Docker, el script lo ejecuta con `sudo`.
 
 ## Uso responsable
 

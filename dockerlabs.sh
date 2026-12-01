@@ -31,6 +31,8 @@ ayuda() {
     echo -e "                   de tu writeup, no el archivo. Requiere tu cuenta de DockerLabs."
     echo -e "  -u <url>         Junto con -s: la URL de tu writeup (p. ej. tu .md en GitHub)"
     echo -e "  -t <texto|video> Junto con -s: tipo de writeup (por defecto: texto)"
+    echo -e "  -L               Junto con -n, -w, -x...: tras descargar, levanta la máquina con docker load"
+    echo -e "                   (se queda esperando; Ctrl+C la para y la borra)"
     echo -e "  -h               Muestra esta ayuda\n"
     echo -e "Ejemplos:"
     echo -e "  $0 -l"
@@ -40,6 +42,7 @@ ayuda() {
     echo -e "  $0 -w trust"
     echo -e "  $0 -wr trust"
     echo -e "  $0 -w trust -e AndresChili"
+    echo -e "  $0 -n trust -L"
     echo
 }
 
@@ -151,15 +154,75 @@ descargar() {
     fi
     archivo=$(basename "$zip")
     if curl -A "$UA" -fL --progress-bar -o "$archivo" "$zip"; then
+        ULTIMO_ZIP="$archivo"
         echo -e "${VERDE}[+] Descargada: $archivo${FIN}"
-        echo -e "    Para empezar:"
-        echo -e "      unzip $archivo"
-        echo -e "      sudo bash auto_deploy.sh ${archivo%.zip}.tar\n"
+        if [ -z "$LEVANTAR" ]; then
+            echo -e "    Para empezar:"
+            echo -e "      unzip $archivo"
+            echo -e "      sudo bash auto_deploy.sh ${archivo%.zip}.tar\n"
+        fi
     else
         rm -f "$archivo"
         echo -e "${ROJO}[-] Falló la descarga de $zip${FIN}"
         return 1
     fi
+}
+
+# Descomprime el .zip, carga la imagen con docker load y arranca el contenedor.
+# Se queda esperando: con Ctrl+C se para y se borra el contenedor.
+levantar() {
+    local zip="$1" dir tar imagen nombre ip
+    local -a D
+
+    for herramienta in docker unzip; do
+        command -v "$herramienta" >/dev/null || {
+            echo -e "${ROJO}[-] Falta $herramienta. Instálalo con: sudo apt install $herramienta${FIN}"; return 1; }
+    done
+    # docker a secas si tu usuario puede usarlo; si no, con sudo
+    if docker info >/dev/null 2>&1; then D=(docker); else D=(sudo docker); fi
+
+    dir="${zip%.zip}"
+    echo -e "\n${AZUL}[+]${FIN} Descomprimiendo $zip en ./$dir ..."
+    unzip -oq "$zip" -d "$dir" || { echo -e "${ROJO}[-] No se pudo descomprimir $zip${FIN}"; return 1; }
+    tar=$(find "$dir" -maxdepth 2 -name '*.tar' | head -1)
+    if [ -z "$tar" ]; then
+        echo -e "${ROJO}[-] No encontré ningún .tar dentro de $zip${FIN}"; return 1
+    fi
+
+    echo -e "${AZUL}[+]${FIN} Cargando la imagen con docker load (puede tardar un poco)..."
+    imagen=$("${D[@]}" load -i "$tar" | sed -n 's/^Loaded image: //p' | tail -1)
+    if [ -z "$imagen" ]; then
+        echo -e "${ROJO}[-] docker load no devolvió ninguna imagen.${FIN}"; return 1
+    fi
+
+    nombre=$(basename "$tar" .tar | sed 's/[^A-Za-z0-9_.-]/_/g')
+    if "${D[@]}" ps -a --format '{{.Names}}' | grep -qx "$nombre"; then
+        echo -e "${ROJO}[-] Ya existe un contenedor llamado '$nombre'. Bórralo con: ${D[*]} rm -f $nombre${FIN}"
+        return 1
+    fi
+
+    echo -e "${AZUL}[+]${FIN} Arrancando el contenedor $nombre..."
+    "${D[@]}" run -d --rm --name "$nombre" "$imagen" >/dev/null || {
+        echo -e "${ROJO}[-] No se pudo arrancar el contenedor.${FIN}"; return 1; }
+    ip=$("${D[@]}" inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$nombre")
+
+    trap '"${D[@]}" stop "$nombre" >/dev/null 2>&1; echo -e "\n${VERDE}[+] Máquina parada y borrada.${FIN}"; exit 0' INT TERM
+    echo -e "\n${VERDE}[+] Máquina lista. IP: ${ip:-desconocida}${FIN}"
+    echo -e "    Pulsa Ctrl+C para pararla y borrarla.\n"
+    while "${D[@]}" ps -q --filter "name=^${nombre}$" | grep -q .; do
+        sleep 1 &
+        wait $!
+    done
+    echo -e "${AMARILLO}[!] El contenedor se ha parado.${FIN}"
+}
+
+# Si se pidió -L y hay una máquina descargada, la levanta.
+levantar_si_toca() {
+    [ -n "$LEVANTAR" ] || return 0
+    if [ -z "$ULTIMO_ZIP" ]; then
+        echo -e "${ROJO}[-] No hay ninguna máquina descargada que levantar.${FIN}"; return 1
+    fi
+    levantar "$ULTIMO_ZIP"
 }
 
 # Baja un writeup. Recibe su línea: autor<TAB>enlace<TAB>enlace del .md
@@ -341,9 +404,9 @@ for a in "$@"; do
 done
 set -- "${args[@]}"
 
-LISTAR=""; DIFICULTAD=""; NOMBRE=""; WRITEUP=""; ELEGIDO=""; AZAR=""
+LISTAR=""; DIFICULTAD=""; NOMBRE=""; WRITEUP=""; ELEGIDO=""; AZAR=""; LEVANTAR=""; ULTIMO_ZIP=""
 SUBIR=""; SUBIR_URL=""; SUBIR_TIPO="texto"
-while getopts ":lx:n:w:e:s:u:t:rh" opcion; do
+while getopts ":lx:n:w:e:s:u:t:rLh" opcion; do
     case $opcion in
         l) LISTAR=1 ;;
         x) DIFICULTAD=$(normalizar "$OPTARG") ;;
@@ -354,6 +417,7 @@ while getopts ":lx:n:w:e:s:u:t:rh" opcion; do
         u) SUBIR_URL=$OPTARG ;;
         t) SUBIR_TIPO=$OPTARG ;;
         r) AZAR=1 ;;
+        L) LEVANTAR=1 ;;
         h) ayuda; exit 0 ;;
         :) echo -e "${ROJO}[-] A -$OPTARG le falta un valor.${FIN}"; ayuda; exit 1 ;;
         *) echo -e "${ROJO}[-] Opción no válida: -$OPTARG${FIN}"; ayuda; exit 1 ;;
@@ -365,6 +429,10 @@ if [ -n "$ELEGIDO" ] && [ -z "$WRITEUP" ]; then
 fi
 if [ -n "$AZAR" ] && [ -z "$WRITEUP" ] && [ -z "$DIFICULTAD" ]; then
     echo -e "${ROJO}[-] Usa -wr <máquina> o -xr <dificultad>. Ejemplo: $0 -xr facil${FIN}"; exit 1
+fi
+
+if [ -n "$LEVANTAR" ] && [ -z "$NOMBRE" ] && [ -z "$WRITEUP" ] && [ -z "$DIFICULTAD" ]; then
+    echo -e "${ROJO}[-] -L necesita descargar una máquina. Ejemplo: $0 -n trust -L${FIN}"; exit 1
 fi
 
 # -w y -wr también bajan la máquina (si no se pidió ya otra con -n)
@@ -397,6 +465,7 @@ if [ -n "$DIFICULTAD" ]; then
         echo -e "\n${AZUL}[+]${FIN} Máquina elegida al azar: ${VERDE}$elegida_nombre${FIN}"
         descargar "$elegida"
         writeup "$elegida_nombre"
+        levantar_si_toca
         exit
     fi
 
@@ -426,3 +495,5 @@ fi
 if [ -n "$SUBIR" ]; then
     enviar_writeup "$SUBIR" "$SUBIR_URL" "$SUBIR_TIPO"
 fi
+
+levantar_si_toca
